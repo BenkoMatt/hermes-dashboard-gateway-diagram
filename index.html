@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hermes Dashboard + Gateway Service Interaction</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; padding: 40px;
+      background: #020617;
+      font-family: 'JetBrains Mono', monospace;
+      color: #e2e8f0;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 22px; color: #22d3ee; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: #94a3b8; margin-bottom: 24px; }
+    .card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .summary {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      margin-top: 24px;
+    }
+    .summary-card {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid #334155;
+      border-radius: 8px; padding: 16px;
+    }
+    .summary-card h3 { margin: 0 0 8px; font-size: 13px; color: #cbd5e1; }
+    .summary-card p { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🖥️ Hermes Dashboard + Gateway Service Interaction</h1>
+    <p class="subtitle">How the web dashboard, messaging gateway, and systemd services talk to each other.</p>
+
+    <div class="card">
+      <svg width="1000" height="720" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrow-cyan" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#22d3ee"/>
+          </marker>
+          <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#34d399"/>
+          </marker>
+          <marker id="arrow-violet" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#a78bfa"/>
+          </marker>
+          <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24"/>
+          </marker>
+          <marker id="arrow-rose" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#fb7185"/>
+          </marker>
+        </defs>
+
+        <!-- Background grid -->
+        <rect x="0" y="0" width="1000" height="720" fill="url(#grid)" opacity="0.3"/>
+
+        <!-- External users box -->
+        <rect x="340" y="40" width="320" height="110" rx="12" fill="rgba(30, 41, 59, 0.3)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,3"/>
+        <text x="500" y="64" text-anchor="middle" font-size="12" fill="#94a3b8" font-weight="700">USER</text>
+
+        <!-- Browser box -->
+        <rect x="360" y="80" width="120" height="55" rx="6" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5"/>
+        <rect x="360" y="80" width="120" height="55" rx="6" fill="rgba(34, 211, 238, 0.15)" stroke="none"/>
+        <text x="420" y="105" text-anchor="middle" font-size="11" fill="#22d3ee" font-weight="700">Browser</text>
+        <text x="420" y="120" text-anchor="middle" font-size="9" fill="#94a3b8">http://your-server:9119</text>
+
+        <!-- Messaging platforms box -->
+        <rect x="520" y="80" width="120" height="55" rx="6" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5"/>
+        <rect x="520" y="80" width="120" height="55" rx="6" fill="rgba(34, 211, 238, 0.15)" stroke="none"/>
+        <text x="580" y="105" text-anchor="middle" font-size="11" fill="#22d3ee" font-weight="700">Telegram /</text>
+        <text x="580" y="120" text-anchor="middle" font-size="11" fill="#22d3ee" font-weight="700">Discord / etc.</text>
+
+        <!-- Dashboard service -->
+        <rect x="60" y="220" width="260" height="170" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>
+        <rect x="60" y="220" width="260" height="170" rx="8" fill="rgba(251, 191, 36, 0.12)" stroke="none"/>
+        <text x="190" y="245" text-anchor="middle" font-size="14" fill="#fbbf24" font-weight="700">hermes-dashboard.service</text>
+        <text x="190" y="262" text-anchor="middle" font-size="10" fill="#94a3b8">System-wide systemd unit</text>
+
+        <!-- Dashboard internal components -->
+        <rect x="90" y="280" width="200" height="40" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-width="1"/>
+        <rect x="90" y="280" width="200" height="40" rx="5" fill="rgba(251, 191, 36, 0.15)" stroke="none"/>
+        <text x="190" y="305" text-anchor="middle" font-size="10" fill="#fbbf24">Web UI server (port 9119)</text>
+
+        <rect x="90" y="330" width="200" height="40" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-width="1"/>
+        <rect x="90" y="330" width="200" height="40" rx="5" fill="rgba(251, 191, 36, 0.15)" stroke="none"/>
+        <text x="190" y="355" text-anchor="middle" font-size="10" fill="#fbbf24">Serves HTML/CSS/JS frontend</text>
+
+        <!-- Gateway service -->
+        <rect x="680" y="220" width="260" height="170" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="2"/>
+        <rect x="680" y="220" width="260" height="170" rx="8" fill="rgba(167, 139, 250, 0.12)" stroke="none"/>
+        <text x="810" y="245" text-anchor="middle" font-size="14" fill="#a78bfa" font-weight="700">hermes-gateway.service</text>
+        <text x="810" y="262" text-anchor="middle" font-size="10" fill="#94a3b8">System-wide systemd unit</text>
+
+        <!-- Gateway internal components -->
+        <rect x="710" y="280" width="200" height="40" rx="5" fill="#0f172a" stroke="#a78bfa" stroke-width="1"/>
+        <rect x="710" y="280" width="200" height="40" rx="5" fill="rgba(167, 139, 250, 0.15)" stroke="none"/>
+        <text x="810" y="305" text-anchor="middle" font-size="10" fill="#a78bfa">Platform adapters</text>
+
+        <rect x="710" y="330" width="200" height="40" rx="5" fill="#0f172a" stroke="#a78bfa" stroke-width="1"/>
+        <rect x="710" y="330" width="200" height="40" rx="5" fill="rgba(167, 139, 250, 0.15)" stroke="none"/>
+        <text x="810" y="355" text-anchor="middle" font-size="10" fill="#a78bfa">Conversation engine</text>
+
+        <!-- Hermes home directory -->
+        <rect x="60" y="450" width="880" height="130" rx="12" fill="rgba(8, 51, 68, 0.15)" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="500" y="475" text-anchor="middle" font-size="12" fill="#22d3ee" font-weight="700">SHARED STATE: /path/to/.hermes</text>
+
+        <!-- Shared state items -->
+        <rect x="90" y="500" width="160" height="55" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+        <rect x="90" y="500" width="160" height="55" rx="5" fill="rgba(52, 211, 153, 0.15)" stroke="none"/>
+        <text x="170" y="523" text-anchor="middle" font-size="10" fill="#34d399" font-weight="700">state.db</text>
+        <text x="170" y="540" text-anchor="middle" font-size="9" fill="#94a3b8">Session transcripts</text>
+
+        <rect x="280" y="500" width="160" height="55" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+        <rect x="280" y="500" width="160" height="55" rx="5" fill="rgba(52, 211, 153, 0.15)" stroke="none"/>
+        <text x="360" y="523" text-anchor="middle" font-size="10" fill="#34d399" font-weight="700">config.yaml / .env</text>
+        <text x="360" y="540" text-anchor="middle" font-size="9" fill="#94a3b8">Profile configuration</text>
+
+        <rect x="470" y="500" width="160" height="55" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+        <rect x="470" y="500" width="160" height="55" rx="5" fill="rgba(52, 211, 153, 0.15)" stroke="none"/>
+        <text x="550" y="523" text-anchor="middle" font-size="10" fill="#34d399" font-weight="700">honcho.json</text>
+        <text x="550" y="540" text-anchor="middle" font-size="9" fill="#94a3b8">Memory peer config</text>
+
+        <rect x="660" y="500" width="160" height="55" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+        <rect x="660" y="500" width="160" height="55" rx="5" fill="rgba(52, 211, 153, 0.15)" stroke="none"/>
+        <text x="740" y="523" text-anchor="middle" font-size="10" fill="#34d399" font-weight="700">logs/</text>
+        <text x="740" y="540" text-anchor="middle" font-size="9" fill="#94a3b8">gateway.log / dashboard.log</text>
+
+        <!-- Honcho cloud -->
+        <rect x="340" y="620" width="320" height="70" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+        <rect x="340" y="620" width="320" height="70" rx="8" fill="rgba(167, 139, 250, 0.12)" stroke="none"/>
+        <text x="500" y="645" text-anchor="middle" font-size="12" fill="#a78bfa" font-weight="700">Honcho Cloud (api.honcho.dev)</text>
+        <text x="500" y="665" text-anchor="middle" font-size="9" fill="#94a3b8">Shared memory: your-user-peer user peer</text>
+
+        <!-- Arrows -->
+        <!-- User -> Dashboard -->
+        <line x1="420" y1="135" x2="260" y2="220" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrow-cyan)"/>
+        <text x="340" y="180" text-anchor="middle" font-size="9" fill="#22d3ee">opens URL</text>
+
+        <!-- User -> Gateway -->
+        <line x1="580" y1="135" x2="740" y2="220" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrow-cyan)"/>
+        <text x="680" y="180" text-anchor="middle" font-size="9" fill="#22d3ee">sends messages</text>
+
+        <!-- Dashboard -> Gateway (HTTP/WebSocket) -->
+        <line x1="320" y1="305" x2="680" y2="305" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+        <text x="500" y="295" text-anchor="middle" font-size="10" fill="#fbbf24" font-weight="700">Dashboard calls Gateway API</text>
+        <text x="500" y="322" text-anchor="middle" font-size="9" fill="#94a3b8">(OpenAI-compatible /v1 endpoint)</text>
+
+        <!-- Gateway -> shared state -->
+        <line x1="810" y1="390" x2="810" y2="450" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+        <text x="835" y="420" text-anchor="start" font-size="9" fill="#a78bfa">reads/writes sessions</text>
+
+        <!-- Dashboard -> shared state -->
+        <line x1="190" y1="390" x2="190" y2="450" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+        <text x="215" y="420" text-anchor="start" font-size="9" fill="#fbbf24">reads sessions for UI</text>
+
+        <!-- Gateway -> Honcho -->
+        <line x1="810" y1="580" x2="620" y2="620" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+        <text x="730" y="600" text-anchor="middle" font-size="9" fill="#a78bfa">memory sync</text>
+
+      </svg>
+    </div>
+
+    <div class="summary">
+      <div class="summary-card">
+        <h3>1. Two Separate Services</h3>
+        <p><code>hermes-dashboard.service</code> serves the web UI on port 9119. <code>hermes-gateway.service</code> runs the conversation backend and platform adapters.</p>
+      </div>
+      <div class="summary-card">
+        <h3>2. Dashboard Talks to Gateway</h3>
+        <p>The dashboard frontend does not run the AI itself. It sends chat requests to the gateway's OpenAI-compatible <code>/v1</code> API endpoint.</p>
+      </div>
+      <div class="summary-card">
+        <h3>3. Both Share .hermes</h3>
+        <p>Sessions, config, Honcho settings, and logs live in <code>.hermes</code>. Either service can read the same state, but only the gateway writes new sessions.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
